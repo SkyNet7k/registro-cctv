@@ -104,6 +104,37 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
+// --- EXPORTAR TODA LA BASE DE DATOS (.json o .sql) ---
+async function exportarBaseDatosCompleta() {
+  const formatSelect = document.getElementById('exportDbFormat');
+  const formato = formatSelect ? formatSelect.value : 'json';
+
+  try {
+    const res = await fetch(`/api/exportar-db?formato=${encodeURIComponent(formato)}`);
+    if (!res.ok) {
+      alert('❌ No se pudo generar el respaldo de la base de datos.');
+      return;
+    }
+
+    const blob = await res.blob();
+    const disposition = res.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="([^"]+)"/);
+    const filename = match ? match[1] : `respaldo_db_cctv.${formato}`;
+
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (err) {
+    console.error('Error al descargar el respaldo de la DB:', err);
+    alert('❌ Error de red al exportar la base de datos.');
+  }
+}
+
 async function loadAdminCases() {
   try {
     const res = await fetch('/api/casos');
